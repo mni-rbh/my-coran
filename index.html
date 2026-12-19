@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hifz · Réviser le Coran</title><meta name="theme-color" content="#3A2D25">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3A2D25;--card:#4A3A30;--card2:#5C493D;--line:#5C493D;--ink:#F5ECE2;--mut:#CFC0B2;--acc:#C89F7B;--accink:#2F241D;--bar:#2F241D;--ok:#C89F7B;--sh:0 2px 10px rgba(0,0,0,.18)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;transition:background .25s}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:var(--card2);padding:.55rem 1rem;border-radius:999px}
+button:hover{filter:brightness(1.12)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:6px}
+.brand{font-weight:700;font-size:1.5rem;letter-spacing:-.02em;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:var(--card);border:0;padding:.4rem .85rem;border-radius:999px;font-weight:600;font-size:.9rem;box-shadow:var(--sh)}
+.chip b{color:var(--acc)}
+h1{text-align:center;font-size:2.4rem;letter-spacing:-.03em;margin:28px 0 18px}
+.tools{max-width:640px;margin:0 auto 18px;display:grid;gap:14px}
+.sw{display:flex;gap:12px;justify-content:center;align-items:center;color:var(--mut)}
+.sw input{display:none}
+.sw label.t{width:52px;height:28px;border-radius:99px;background:var(--card2);position:relative;cursor:pointer}
+.sw label.t::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw input:checked+label.t::after{transform:translateX(24px)}
+.sw span.on{color:var(--ink)}
+#q{width:100%;padding:.9rem 1.2rem;border-radius:18px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.pills{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 14px;justify-content:center;flex-wrap:wrap}
+.pill{padding:.65rem 1.1rem;font-weight:600;background:var(--card);box-shadow:var(--sh)}
+.pill.on,[data-act=chain]{background:var(--acc);color:var(--accink)}.v .tr{margin:0 0 8px;color:var(--mut);font-style:italic}.v .fr{color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding-bottom:50px}
+.card{background:var(--card);border-radius:26px;padding:20px;box-shadow:var(--sh);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.num{background:var(--card2);min-width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;font-weight:700;font-size:.9rem;padding:0 8px}
+.heart{background:none;padding:4px 8px;font-size:1.4rem;line-height:1;color:var(--mut)}
+.heart.on{color:var(--acc)}
+.card h3{margin:8px 0 0;font-size:1.15rem}
+.card .ar{font-family:'Amiri Quran',serif;font-size:1.5rem;direction:rtl;text-align:left}
+.card p{margin:0;color:var(--mut);font-size:.92rem}
+.bar{height:8px;background:var(--bar);border-radius:9px;overflow:hidden;margin-top:auto}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .3s}
+.meta{display:flex;justify-content:space-between;color:var(--mut);font-size:.85rem}
+.bar+.meta{margin-top:2px}
+.sh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:26px 0 8px}
+.sh h2{margin:0;font-size:1.8rem}
+.sh .ar{font-family:'Amiri Quran',serif;font-size:2rem;color:var(--acc)}
+.v{background:var(--card);border-radius:26px;padding:22px 24px;margin:14px 0;box-shadow:var(--sh);border:2px solid transparent;transition:border-color .2s}
+.v.playing{border-color:var(--acc)}
+.v.done{background:linear-gradient(0deg,var(--card),var(--card))}
+.v.done .num{background:var(--ok);color:var(--accink)}
+.vh{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mut);font-size:.9rem}
+.v .ar{font-family:'Amiri Quran','Scheherazade New','Noto Naskh Arabic',serif;font-size:2.1rem;line-height:2.3;direction:rtl;text-align:right;margin:10px 0}
+.v .fr{margin:0 0 14px;max-width:70ch;font-size:1.03rem}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk{display:flex;gap:8px;align-items:center;padding:.5rem .9rem;border-radius:999px;background:var(--card2);cursor:pointer;font-weight:600}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+.inf{color:var(--mut);font-size:.85rem;margin-left:4px}
+.back{background:none;padding:.4rem 0;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+.stat{background:var(--card);border-radius:24px;padding:20px;box-shadow:var(--sh)}
+.stat b{display:block;font-size:2rem;letter-spacing:-.02em}
+.stat span{color:var(--mut);font-size:.9rem}
+.days{display:flex;align-items:flex-end;gap:6px;height:120px;background:var(--card);border-radius:24px;padding:16px;box-shadow:var(--sh)}
+.days div{flex:1;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:3px;opacity:.9}
+.days div[data-z]{background:var(--card2)}
+.list{background:var(--card);border-radius:24px;padding:8px 20px;box-shadow:var(--sh)}
+.list div{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list div:last-child{border:0}
+h3.s{margin:26px 0 8px}
+.err,.empty{text-align:center;color:var(--mut);padding:50px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--acc);color:var(--accink);padding:.7rem 1.2rem;border-radius:999px;font-weight:700;transition:transform .25s;z-index:9}
+#toast.on{transform:translateX(-50%)}
+@media(max-width:600px){h1{font-size:1.9rem}.v .ar{font-size:1.7rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand" id="home">Hifz</div>
+  <div class="chips">
+    <span class="chip">XP <b id="xp">0</b></span>
+    <span class="chip">Série <b id="st">0</b> j</span>
+    <button class="chip" id="exp">Exporter</button>
+    <button class="chip" id="imp">Importer</button>
+    <input type="file" id="file" accept="application/json" hidden>
+  </div>
+</div></header>
+<main class="wrap">
+  <h1>Coran</h1>
+  <div class="pills" id="pills"></div>
+  <div id="app"></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const K='coran_v1',API='https://api.alquran.cloud/v1/';
+const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},theme:'sombre',desc:false};
+const $=s=>document.querySelector(s),app=$('#app');
+let S=load(),SL=null,DATA={},V={t:'list'},F='all',Q='';
+function load(){try{return Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return structuredClone(DEF)}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Sauvegarde impossible : stockage plein')}head()}
+const day=d=>d.toLocaleDateString('sv-SE'),today=()=>day(new Date()),yest=()=>day(new Date(Date.now()-864e5));
+const fd=s=>new Date(s+'T12:00').toLocaleDateString('fr-FR');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1').replace(/h/g,'');
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function streak(){return[today(),yest()].includes(S.streak.last)?S.streak.n:0}
+function touch(d){const t=today();if(S.streak.last!==t){S.streak.n=S.streak.last===yest()?S.streak.n+1:1;S.streak.last=t}S.days[t]=Math.max(0,(S.days[t]||0)+d)}
+function head(){$('#xp').textContent=S.xp;$('#st').textContent=streak()}
+function cnt(s){let c=0;const p=s+':';for(const k in S.learned)if(k.startsWith(p))c++;return c}
+
+/* API + cache */
+async function getJ(u){const r=await fetch(u);if(!r.ok)throw 0;return(await r.json()).data}
+async function surahs(){if(SL)return SL;try{const c=localStorage.getItem('coran_list');if(c)return SL=JSON.parse(c)}catch(e){}SL=await getJ(API+'surah');try{localStorage.setItem('coran_list',JSON.stringify(SL))}catch(e){}return SL}
+async function surahData(n){if(DATA[n])return DATA[n];try{const c=localStorage.getItem('coran3_s'+n);if(c)return DATA[n]=JSON.parse(c)}catch(e){}
+  const d=await getJ(`${API}surah/${n}/editions/quran-uthmani,en.transliteration,fr.hamidullah`);
+  const o=d[0].ayahs.map((a,i)=>{let ar=a.text;if(a.numberInSurah===1&&n!==1&&n!==9)ar=ar.split(' ').slice(4).join(' ');return{n:a.numberInSurah,g:a.number,ar,tr:d[1].ayahs[i].text,fr:d[2].ayahs[i].text}});
+  try{localStorage.setItem('coran3_s'+n,JSON.stringify(o))}catch(e){}return DATA[n]=o}
+
+/* Audio : une balise <audio> par verset (Alafasy, cdn.islamic.network) */
+const AUDIO='https://cdn.islamic.network/quran/audio/128/ar.alafasy/';
+let P={el:null,chain:false};
+const pauseAll=()=>document.querySelectorAll('.v audio').forEach(a=>a.pause());
+function stopAll(){pauseAll();P={el:null,chain:false};speechSynthesis.cancel();mark()}
+function playV(v,chain){speechSynthesis.cancel();pauseAll();const a=v.querySelector('audio');if(!a.getAttribute('src')){toast('Audio indisponible pour ce verset');return}P={el:a,chain};a.currentTime=0;a.play().catch(()=>{toast('Audio indisponible');P={el:null,chain:false};mark()});mark();if(chain)v.scrollIntoView({behavior:'smooth',block:'center'})}
+document.addEventListener('ended',e=>{const a=e.target;if(a.tagName!=='AUDIO')return;if(P.chain){const nx=a.closest('.v').nextElementSibling;if(nx&&nx.classList.contains('v'))return playV(nx,true)}P={el:null,chain:false};mark()},true);
+function mark(){document.querySelectorAll('.v').forEach(e=>{const on=!!P.el&&P.el===e.querySelector('audio');e.classList.toggle('playing',on);const b=e.querySelector('[data-act=play]');if(b)b.textContent=on?'❚❚ Pause':'▶ Écouter'});const c=$('[data-act=chain]');if(c)c.textContent=P.el&&P.chain?'❚❚ Arrêter':'▶ Tout écouter'}
+function tts(t){pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
+
+/* Progression */
+function learn(s,a,on){const k=s+':'+a,tot=SL[s-1].numberOfAyahs;
+  if(on){S.learned[k]=today();S.xp+=10;touch(1);if(cnt(s)===tot&&!S.done[s]){S.done[s]=1;S.xp+=100;toast('Sourate complétée ! +100 XP')}else toast('+10 XP')}
+  else{delete S.learned[k];S.xp=Math.max(0,S.xp-10);touch(-1);if(S.done[s]){delete S.done[s];S.xp=Math.max(0,S.xp-100)}}
+  save()}
+function revise(s,a){const k=s+':'+a,r=S.rev[k]||{n:0,last:null};if(r.last!==today()){S.xp+=2;touch(1);toast('+2 XP')}else toast('Déjà révisé aujourd’hui');r.n++;r.last=today();S.rev[k]=r;save()}
+function fav(arr,x){const i=arr.indexOf(x);i<0?arr.push(x):arr.splice(i,1);save()}
+function info(s,a){const k=s+':'+a,r=S.rev[k];let t=S.learned[k]?'Appris le '+fd(S.learned[k]):'';if(r)t+=(t?' · ':'')+'révisé '+r.n+'× (dernière : '+fd(r.last)+')';return t}
+
+/* Vues */
+function pills(){const p=[['all','Toutes'],['small','Petites sourates (≤ 15 versets)'],['favS','Sourates favorites'],['favA','Versets favoris'],['dash','Tableau de bord XP']];
+  $('#pills').innerHTML=p.map(([f,l])=>{const on=f==='favA'?V.t==='favA':f==='dash'?V.t==='dash':(V.t==='list'||V.t==='surah')&&F===f;return`<button class="pill${on?' on':''}" data-f="${f}">${l}</button>`}).join('')+'<button class="pill" data-open="36">Sourate Ya-Sin (36)</button>'}
+function go(v){stopAll();V=v;render();scrollTo(0,0)}
+async function render(){pills();head();app.innerHTML='<div class="empty">Chargement…</div>';
+  try{await surahs();await({list:vList,surah:vSurah,favA:vFavA,dash:vDash}[V.t])()}
+  catch(e){app.innerHTML='<div class="err">Impossible de charger les données depuis api.alquran.cloud. Vérifie ta connexion internet.<br><br><button data-act="retry">Réessayer</button></div>'}}
+
+async function vList(){
+  app.innerHTML=`<div class="tools"><div class="sw"><span id="l1">1 à 114</span><input type="checkbox" id="ord" ${S.desc?'checked':''}><label class="t" for="ord"></label><span id="l2">114 à 1</span></div>
+  <input id="q" type="search" placeholder="Rechercher par numéro ou nom" value="${esc(Q)}" autocomplete="off"></div><div class="grid" id="grid"></div>`;
+  $('#q').oninput=e=>{Q=e.target.value;grid()};$('#ord').onchange=e=>{S.desc=e.target.checked;save();grid()};grid()}
+function grid(){let L=SL.slice();const q=norm(Q),raw=Q.trim();
+  $('#l1').className=S.desc?'':'on';$('#l2').className=S.desc?'on':'';
+  if(F==='small')L=L.filter(s=>s.numberOfAyahs<=15);if(F==='favS')L=L.filter(s=>S.favS.includes(s.number));
+  if(raw)L=L.filter(s=>String(s.number)===raw||norm(s.englishName).includes(q)&&q||s.name.includes(raw));
+  if(S.desc)L.reverse();
+  $('#grid').innerHTML=L.length?L.map(s=>{const c=cnt(s.number),p=Math.round(c/s.numberOfAyahs*100),f=S.favS.includes(s.number);
+    return`<article class="card" data-open="${s.number}"><div class="top"><span class="num">${s.number}</span><button class="heart${f?' on':''}" data-fs="${s.number}" aria-label="Favori">${f?'♥':'♡'}</button></div>
+    <h3>${esc(s.englishName)}</h3><div class="ar" lang="ar">${esc(s.name.replace('سورة ',''))}</div>
+    <p>Révélée à ${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets</p>
+    <div class="bar"><i style="width:${p}%"></i></div><div class="meta"><span>${c}/${s.numberOfAyahs}</span><span>${p}%</span></div></article>`}).join(''):'<div class="empty">'+(F==='favS'?'Aucune sourate favorite pour l’instant. Touche le cœur d’une sourate pour l’ajouter.':'Aucune sourate trouvée.')+'</div>'}
+
+function vHTML(s,v,named){const k=s+':'+v.n,l=!!S.learned[k],f=S.favA.includes(k);
+  return`<section class="v${l?' done':''}" data-s="${s}" data-a="${v.n}"><div class="vh"><span class="num">${v.n}</span><span>${named?esc(SL[s-1].englishName)+' · verset '+v.n:''}</span></div>
+  <p class="ar" lang="ar" dir="rtl">${esc(v.ar)}</p><p class="tr">${esc(v.tr||'')}</p><p class="fr">${esc(v.fr)}</p><audio preload="none" src="${v.g?AUDIO+v.g+'.mp3':''}"></audio>
+  <div class="acts"><button data-act="play">▶ Écouter</button><button data-act="tts">Écouter en français</button><button data-act="fav">${f?'♥ Favori':'♡ Favori'}</button>
+  <label class="chk"><input type="checkbox" data-act="learn" ${l?'checked':''}> Appris</label><button data-act="rev" ${l?'':'hidden'}>J’ai révisé</button><span class="inf">${info(s,v.n)}</span></div></section>`}
+async function vSurah(){const n=V.n,s=SL[n-1],d=await surahData(n);
+  app.innerHTML=`<button class="back" data-act="back">← Toutes les sourates</button>
+  <div class="sh"><div><h2>${n}. ${esc(s.englishName)}</h2><div class="meta"><span>${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets · Hamidullah · Mishary Alafasy</span></div></div><div class="ar" lang="ar">${esc(s.name)}</div></div>
+  <div class="bar"><i id="pb"></i></div><div class="meta" id="pt"></div>
+  <div class="acts" style="margin:14px 0"><button class="pill on" data-act="chain">▶ Tout écouter</button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog()}
+function prog(){if(V.t!=='surah')return;const n=V.n,t=SL[n-1].numberOfAyahs,c=cnt(n);$('#pb').style.width=c/t*100+'%';$('#pt').innerHTML=`<span>${c}/${t} versets appris</span><span>${Math.round(c/t*100)}%</span>`}
+async function vFavA(){const ks=S.favA.slice().sort((a,b)=>{const[x,y]=a.split(':').map(Number),[p,q]=b.split(':').map(Number);return x-p||y-q});
+  if(!ks.length){app.innerHTML='<div class="empty">Aucun verset favori pour l’instant. Ajoute-en depuis la page d’une sourate.</div>';return}
+  const need=[...new Set(ks.map(k=>+k.split(':')[0]))];await Promise.all(need.map(surahData));
+  app.innerHTML=ks.map(k=>{const[s,a]=k.split(':').map(Number);return vHTML(s,DATA[s].find(v=>v.n===a),true)}).join('')+'<div style="height:40px"></div>'}
+async function vDash(){const L=SL,tot=6236,lc=Object.keys(S.learned).length,done=Object.keys(S.done).length,lv=Math.floor(S.xp/300)+1;
+  const ds=[...Array(14)].map((_,i)=>day(new Date(Date.now()-(13-i)*864e5))),mx=Math.max(1,...ds.map(d=>S.days[d]||0));
+  const rv=Object.entries(S.rev).sort((a,b)=>b[1].last.localeCompare(a[1].last)).slice(0,8);
+  app.innerHTML=`<div class="stats"><div class="stat"><b>${S.xp}</b><span>XP · niveau ${lv} (${S.xp%300}/300)</span></div><div class="stat"><b>${streak()} j</b><span>série en cours (meilleure activité : ${S.streak.n} j)</span></div>
+  <div class="stat"><b>${lc}</b><span>versets appris sur ${tot} (${(lc/tot*100).toFixed(1)}%)</span></div><div class="stat"><b>${done}</b><span>sourates complétées sur 114</span></div></div>
+  <h3 class="s">Versets appris, 14 derniers jours</h3><div class="days">${ds.map(d=>{const c=S.days[d]||0;return`<div ${c?'':'data-z'} style="height:${c/mx*100}%" title="${fd(d)} : ${c}"></div>`}).join('')}</div>
+  <h3 class="s">Dernières révisions</h3><div class="list">${rv.length?rv.map(([k,r])=>{const[s,a]=k.split(':').map(Number);return`<div data-open="${s}"><span>${esc(L[s-1].englishName)} · verset ${a}</span><span>${fd(r.last)} · ${r.n}×</span></div>`}).join(''):'<div style="cursor:default;color:var(--mut)">Aucune révision enregistrée.</div>'}</div><div style="height:40px"></div>`}
+
+/* Événements */
+document.addEventListener('click',e=>{const t=e.target;
+  const pl=t.closest('.pill[data-f]');if(pl){const f=pl.dataset.f;if(f==='favA'||f==='dash')return go({t:f});F=f;return go({t:'list'})}
+  const hs=t.closest('[data-fs]');if(hs){e.stopPropagation();fav(S.favS,+hs.dataset.fs);hs.classList.toggle('on');hs.textContent=hs.classList.contains('on')?'♥':'♡';if(F==='favS')grid();return}
+  const op=t.closest('[data-open]');if(op)return go({t:'surah',n:+op.dataset.open});
+  const b=t.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='retry')return render();if(a==='back')return go({t:'list'});
+  if(a==='chain'){if(P.el&&P.chain)return stopAll();return playV($('.v'),true)}
+  const v=b.closest('.v');if(!v)return;const s=+v.dataset.s,n=+v.dataset.a,d=DATA[s].find(x=>x.n===n);
+  if(a==='play'){if(P.el&&P.el===v.querySelector('audio')&&!P.chain)return stopAll();playV(v,false)}
+  if(a==='tts')tts(d.fr);
+  if(a==='fav'){fav(S.favA,s+':'+n);if(V.t==='favA')render();else b.textContent=S.favA.includes(s+':'+n)?'♥ Favori':'♡ Favori'}
+  if(a==='rev'){revise(s,n);v.querySelector('.inf').textContent=info(s,n)}
+});
+document.addEventListener('change',e=>{const c=e.target;if(c.dataset.act!=='learn')return;const v=c.closest('.v'),s=+v.dataset.s,n=+v.dataset.a;
+  learn(s,n,c.checked);v.classList.toggle('done',c.checked);v.querySelector('[data-act=rev]').hidden=!c.checked;v.querySelector('.inf').textContent=info(s,n);prog()});
+$('#home').onclick=()=>{F='all';go({t:'list'})};
+$('#exp').onclick=()=>{const b=new Blob([JSON.stringify({app:'coran-hifz',version:1,exporte:new Date().toISOString(),data:S},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='coran-sauvegarde-'+today()+'.json';a.click();toast('Sauvegarde exportée')};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text()),d=j.data||j;if(typeof d.learned!=='object')throw 0;
+    if(!confirm('Remplacer ta progression actuelle par celle de ce fichier ?'))return;
+    S=Object.assign(structuredClone(DEF),d);save();toast('Sauvegarde importée');render()}catch(x){toast('Fichier invalide')}};
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+speechSynthesis.getVoices();render();
+</script>
+</body>
+</html>
