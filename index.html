@@ -38,7 +38,7 @@ h1{text-align:center;font-size:2.4rem;letter-spacing:-.03em;margin:28px 0 18px}
 .num{background:var(--card2);min-width:34px;height:34px;border-radius:10px;display:inline-grid;place-items:center;font-weight:700;font-size:.9rem;padding:0 8px}
 .heart{background:none;padding:4px 8px;font-size:1.4rem;line-height:1;color:var(--mut)}
 .heart.on{color:var(--acc)}
-.card h3{margin:8px 0 0;font-size:1.15rem}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:0}.all{background:none;padding:2px 10px;font-size:1.05rem;line-height:1;color:var(--mut);opacity:.7}.all.on{color:var(--acc);opacity:1}.card h3{margin:8px 0 0;font-size:1.15rem}
 .card .ar{font-family:'Amiri Quran',serif;font-size:1.5rem;direction:rtl;text-align:left}
 .card p{margin:0;color:var(--mut);font-size:.92rem}
 .bar{height:8px;background:var(--bar);border-radius:9px;overflow:hidden;margin-top:auto}
@@ -135,6 +135,13 @@ function learn(s,a,on){const k=s+':'+a,tot=SL[s-1].numberOfAyahs;
   if(on){S.learned[k]=today();S.xp+=10;touch(1);if(cnt(s)===tot&&!S.done[s]){S.done[s]=1;S.xp+=100;toast('Sourate complétée ! +100 XP')}else toast('+10 XP')}
   else{delete S.learned[k];S.xp=Math.max(0,S.xp-10);touch(-1);if(S.done[s]){delete S.done[s];S.xp=Math.max(0,S.xp-100)}}
   save()}
+function bulk(s,on){const tot=SL[s-1].numberOfAyahs,t=today();let ch=0,gain=0;
+  if(on){for(let a=1;a<=tot;a++){const k=s+':'+a;if(!S.learned[k]){S.learned[k]=t;ch++}}
+    if(!ch)return;gain=ch*10;if(!S.done[s]){S.done[s]=1;gain+=100}S.xp+=gain;touch(ch);toast('+'+gain+' XP · sourate complétée')}
+  else{for(let a=1;a<=tot;a++){const k=s+':'+a;if(S.learned[k]){delete S.learned[k];ch++}}
+    let loss=ch*10;if(S.done[s]){delete S.done[s];loss+=100}S.xp=Math.max(0,S.xp-loss);S.days[t]=Math.max(0,(S.days[t]||0)-ch);toast('Sourate remise à 0 % · −'+loss+' XP')}
+  save()}
+function syncV(){document.querySelectorAll('.v').forEach(v=>{const s=+v.dataset.s,n=+v.dataset.a,l=!!S.learned[s+':'+n];v.classList.toggle('done',l);v.querySelector('[data-act=learn]').checked=l;v.querySelector('[data-act=rev]').hidden=!l;v.querySelector('.inf').textContent=info(s,n)});prog()}
 function revise(s,a){const k=s+':'+a,r=S.rev[k]||{n:0,last:null};if(r.last!==today()){S.xp+=2;touch(1);toast('+2 XP')}else toast('Déjà révisé aujourd’hui');r.n++;r.last=today();S.rev[k]=r;save()}
 function fav(arr,x){const i=arr.indexOf(x);i<0?arr.push(x):arr.splice(i,1);save()}
 function info(s,a){const k=s+':'+a,r=S.rev[k];let t=S.learned[k]?'Appris le '+fd(S.learned[k]):'';if(r)t+=(t?' · ':'')+'révisé '+r.n+'× (dernière : '+fd(r.last)+')';return t}
@@ -157,7 +164,7 @@ function grid(){let L=SL.slice();const q=norm(Q),raw=Q.trim();
   if(raw)L=L.filter(s=>String(s.number)===raw||norm(s.englishName).includes(q)&&q||s.name.includes(raw));
   if(S.desc)L.reverse();
   $('#grid').innerHTML=L.length?L.map(s=>{const c=cnt(s.number),p=Math.round(c/s.numberOfAyahs*100),f=S.favS.includes(s.number);
-    return`<article class="card" data-open="${s.number}"><div class="top"><span class="num">${s.number}</span><button class="heart${f?' on':''}" data-fs="${s.number}" aria-label="Favori">${f?'♥':'♡'}</button></div>
+    return`<article class="card" data-open="${s.number}"><div class="top"><span class="num">${s.number}</span><div class="side"><button class="heart${f?' on':''}" data-fs="${s.number}" aria-label="Favori">${f?'♥':'♡'}</button><button class="all${c===s.numberOfAyahs?' on':''}" data-all="${s.number}" title="${c===s.numberOfAyahs?'Tout décocher':'Tout appris'}" aria-label="Tout appris">✓</button></div></div>
     <h3>${esc(s.englishName)}</h3><div class="ar" lang="ar">${esc(s.name.replace('سورة ',''))}</div>
     <p>Révélée à ${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets</p>
     <div class="bar"><i style="width:${p}%"></i></div><div class="meta"><span>${c}/${s.numberOfAyahs}</span><span>${p}%</span></div></article>`}).join(''):'<div class="empty">'+(F==='favS'?'Aucune sourate favorite pour l’instant. Touche le cœur d’une sourate pour l’ajouter.':'Aucune sourate trouvée.')+'</div>'}
@@ -171,8 +178,8 @@ async function vSurah(){const n=V.n,s=SL[n-1],d=await surahData(n);
   app.innerHTML=`<button class="back" data-act="back">← Toutes les sourates</button>
   <div class="sh"><div><h2>${n}. ${esc(s.englishName)}</h2><div class="meta"><span>${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets · Hamidullah · Mishary Alafasy</span></div></div><div class="ar" lang="ar">${esc(s.name)}</div></div>
   <div class="bar"><i id="pb"></i></div><div class="meta" id="pt"></div>
-  <div class="acts" style="margin:14px 0"><button class="pill on" data-act="chain">▶ Tout écouter</button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog()}
-function prog(){if(V.t!=='surah')return;const n=V.n,t=SL[n-1].numberOfAyahs,c=cnt(n);$('#pb').style.width=c/t*100+'%';$('#pt').innerHTML=`<span>${c}/${t} versets appris</span><span>${Math.round(c/t*100)}%</span>`}
+  <div class="acts" style="margin:14px 0"><button class="pill on" data-act="chain">▶ Tout écouter</button><button class="pill" data-act="all" id="allbtn"></button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog()}
+function prog(){if(V.t!=='surah')return;const n=V.n,t=SL[n-1].numberOfAyahs,c=cnt(n);$('#pb').style.width=c/t*100+'%';$('#pt').innerHTML=`<span>${c}/${t} versets appris</span><span>${Math.round(c/t*100)}%</span>`;$('#allbtn').textContent=c===t?'Tout décocher':'Tout marquer comme appris'}
 async function vFavA(){const ks=S.favA.slice().sort((a,b)=>{const[x,y]=a.split(':').map(Number),[p,q]=b.split(':').map(Number);return x-p||y-q});
   if(!ks.length){app.innerHTML='<div class="empty">Aucun verset favori pour l’instant. Ajoute-en depuis la page d’une sourate.</div>';return}
   const need=[...new Set(ks.map(k=>+k.split(':')[0]))];await Promise.all(need.map(surahData));
@@ -188,10 +195,12 @@ async function vDash(){const L=SL,tot=6236,lc=Object.keys(S.learned).length,done
 /* Événements */
 document.addEventListener('click',e=>{const t=e.target;
   const pl=t.closest('.pill[data-f]');if(pl){const f=pl.dataset.f;if(f==='favA'||f==='dash')return go({t:f});F=f;return go({t:'list'})}
+  const al=t.closest('[data-all]');if(al){e.stopPropagation();e.preventDefault();const n=+al.dataset.all;bulk(n,cnt(n)<SL[n-1].numberOfAyahs);grid();return}
   const hs=t.closest('[data-fs]');if(hs){e.stopPropagation();fav(S.favS,+hs.dataset.fs);hs.classList.toggle('on');hs.textContent=hs.classList.contains('on')?'♥':'♡';if(F==='favS')grid();return}
   const op=t.closest('[data-open]');if(op)return go({t:'surah',n:+op.dataset.open});
   const b=t.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='retry')return render();if(a==='back')return go({t:'list'});
+  if(a==='all'){const n=V.n;bulk(n,cnt(n)<SL[n-1].numberOfAyahs);return syncV()}
   if(a==='chain'){if(P.el&&P.chain)return stopAll();return playV($('.v'),true)}
   const v=b.closest('.v');if(!v)return;const s=+v.dataset.s,n=+v.dataset.a,d=DATA[s].find(x=>x.n===n);
   if(a==='play'){if(P.el&&P.el===v.querySelector('audio')&&!P.chain)return stopAll();playV(v,false)}
