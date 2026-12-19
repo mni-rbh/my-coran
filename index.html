@@ -74,6 +74,8 @@ h3.s{margin:26px 0 8px}
 .err,.empty{text-align:center;color:var(--mut);padding:50px 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--acc);color:var(--accink);padding:.7rem 1.2rem;border-radius:999px;font-weight:700;transition:transform .25s;z-index:9}
 #toast.on{transform:translateX(-50%)}
+.tw{overflow-x:auto;border-radius:20px;box-shadow:var(--sh)}.tbl{width:100%;border-collapse:collapse;background:var(--card);min-width:640px}.tbl th{text-align:left;color:var(--mut);font-weight:600;font-size:.85rem;padding:12px 14px;border-bottom:1px solid var(--line)}.tbl td{padding:10px 14px;border-bottom:1px solid var(--line)}.tbl tr:last-child td{border:0}.nm{cursor:pointer}.nm:hover{color:var(--acc)}.fx{font-weight:600;white-space:nowrap}.fx::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:currentColor}.fx.g{color:#8FBF7A}.fx.o{color:#E0A458}.fx.r{color:#E07F6F}.fx.n{color:var(--mut)}.fx.n::before{display:none}.ac{white-space:nowrap}.ic{background:none;padding:6px;border-radius:10px;color:var(--mut);line-height:0}.ic:hover{color:var(--acc);background:var(--card2)}
+.h{background:var(--card);border-radius:26px;padding:22px 24px;margin:14px 0;box-shadow:var(--sh)}.h h3{margin:8px 0 6px;font-size:1.15rem}.h .ar{font-family:'Amiri Quran','Scheherazade New',serif;font-size:1.9rem;line-height:2.2;direction:rtl;text-align:right;margin:10px 0}.h .fr{margin:0 0 10px;color:var(--mut);max-width:70ch}.h .tr{color:var(--mut);font-style:italic;margin:0 0 10px}.hb{background:none;color:var(--mut);padding:.35rem .8rem;box-shadow:inset 0 0 0 1px var(--line)}.hb.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 @media(max-width:600px){h1{font-size:1.9rem}.v .ar{font-size:1.7rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -97,9 +99,9 @@ h3.s{margin:26px 0 8px}
 <div id="toast" role="status"></div>
 <script>
 const K='coran_v1',API='https://api.alquran.cloud/v1/';
-const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},theme:'sombre',desc:false};
+const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},last:{},ear:{},read:{},hRead:{},hText:{},theme:'sombre',desc:false};
 const $=s=>document.querySelector(s),app=$('#app');
-let S=load(),SL=null,DATA={},V={t:'list'},F='all',Q='';
+let S=load(),SL=null,DATA={},V={t:'list'},F='all',Q='',TQ='',TA=false,HQ='';
 function load(){try{return Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return structuredClone(DEF)}}
 function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Sauvegarde impossible : stockage plein')}head()}
 const day=d=>d.toLocaleDateString('sv-SE'),today=()=>day(new Date()),yest=()=>day(new Date(Date.now()-864e5));
@@ -122,23 +124,23 @@ async function surahData(n){if(DATA[n])return DATA[n];try{const c=localStorage.g
 
 /* Audio : une balise <audio> par verset (Alafasy, cdn.islamic.network) */
 const AUDIO='https://cdn.islamic.network/quran/audio/128/ar.alafasy/';
-let P={el:null,chain:false};
+let P={el:null,chain:false},FULL=false;
 const pauseAll=()=>document.querySelectorAll('.v audio').forEach(a=>a.pause());
-function stopAll(){pauseAll();P={el:null,chain:false};speechSynthesis.cancel();mark()}
-function playV(v,chain){speechSynthesis.cancel();pauseAll();const a=v.querySelector('audio');if(!a.getAttribute('src')){toast('Audio indisponible pour ce verset');return}P={el:a,chain};a.currentTime=0;a.play().catch(()=>{toast('Audio indisponible');P={el:null,chain:false};mark()});mark();if(chain)v.scrollIntoView({behavior:'smooth',block:'center'})}
-document.addEventListener('ended',e=>{const a=e.target;if(a.tagName!=='AUDIO')return;if(P.chain){const nx=a.closest('.v').nextElementSibling;if(nx&&nx.classList.contains('v'))return playV(nx,true)}P={el:null,chain:false};mark()},true);
+function stopAll(){FULL=false;pauseAll();P={el:null,chain:false};speechSynthesis.cancel();mark()}
+function playV(v,chain){if(!chain)FULL=false;speechSynthesis.cancel();pauseAll();const a=v.querySelector('audio');if(!a.getAttribute('src')){toast('Audio indisponible pour ce verset');return}P={el:a,chain};a.currentTime=0;a.play().catch(()=>{toast('Audio indisponible');FULL=false;P={el:null,chain:false};mark()});mark();if(chain)v.scrollIntoView({behavior:'smooth',block:'center'})}
+document.addEventListener('ended',e=>{const a=e.target;if(a.tagName!=='AUDIO')return;if(P.chain){const nx=a.closest('.v').nextElementSibling;if(nx&&nx.classList.contains('v'))return playV(nx,true);if(FULL){const s=+a.closest('.v').dataset.s;S.ear[s]=today();save();toast('Écoute complète enregistrée')}}FULL=false;P={el:null,chain:false};mark()},true);
 function mark(){document.querySelectorAll('.v').forEach(e=>{const on=!!P.el&&P.el===e.querySelector('audio');e.classList.toggle('playing',on);const b=e.querySelector('[data-act=play]');if(b)b.textContent=on?'❚❚ Pause':'▶ Écouter'});const c=$('[data-act=chain]');if(c)c.textContent=P.el&&P.chain?'❚❚ Arrêter':'▶ Tout écouter'}
-function tts(t){pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
+function tts(t){FULL=false;pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
 
 /* Progression */
 function learn(s,a,on){const k=s+':'+a,tot=SL[s-1].numberOfAyahs;
-  if(on){S.learned[k]=today();S.xp+=10;touch(1);if(cnt(s)===tot&&!S.done[s]){S.done[s]=1;S.xp+=100;toast('Sourate complétée ! +100 XP')}else toast('+10 XP')}
-  else{delete S.learned[k];S.xp=Math.max(0,S.xp-10);touch(-1);if(S.done[s]){delete S.done[s];S.xp=Math.max(0,S.xp-100)}}
+  if(on){S.learned[k]=today();S.last[s]={a,d:today()};S.xp+=10;touch(1);if(cnt(s)===tot&&!S.done[s]){S.done[s]=1;S.xp+=100;toast('Sourate complétée ! +100 XP')}else toast('+10 XP')}
+  else{delete S.learned[k];if(S.last[s]&&S.last[s].a===a)recomputeLast(s);S.xp=Math.max(0,S.xp-10);touch(-1);if(S.done[s]){delete S.done[s];S.xp=Math.max(0,S.xp-100)}}
   save()}
 function bulk(s,on){const tot=SL[s-1].numberOfAyahs,t=today();let ch=0,gain=0;
   if(on){for(let a=1;a<=tot;a++){const k=s+':'+a;if(!S.learned[k]){S.learned[k]=t;ch++}}
-    if(!ch)return;gain=ch*10;if(!S.done[s]){S.done[s]=1;gain+=100}S.xp+=gain;touch(ch);toast('+'+gain+' XP · sourate complétée')}
-  else{for(let a=1;a<=tot;a++){const k=s+':'+a;if(S.learned[k]){delete S.learned[k];ch++}}
+    if(!ch)return;S.last[s]={a:tot,d:t};gain=ch*10;if(!S.done[s]){S.done[s]=1;gain+=100}S.xp+=gain;touch(ch);toast('+'+gain+' XP · sourate complétée')}
+  else{delete S.last[s];for(let a=1;a<=tot;a++){const k=s+':'+a;if(S.learned[k]){delete S.learned[k];ch++}}
     let loss=ch*10;if(S.done[s]){delete S.done[s];loss+=100}S.xp=Math.max(0,S.xp-loss);S.days[t]=Math.max(0,(S.days[t]||0)-ch);toast('Sourate remise à 0 % · −'+loss+' XP')}
   save()}
 function syncV(){document.querySelectorAll('.v').forEach(v=>{const s=+v.dataset.s,n=+v.dataset.a,l=!!S.learned[s+':'+n];v.classList.toggle('done',l);v.querySelector('[data-act=learn]').checked=l;v.querySelector('[data-act=rev]').hidden=!l;v.querySelector('.inf').textContent=info(s,n)});prog()}
@@ -147,11 +149,11 @@ function fav(arr,x){const i=arr.indexOf(x);i<0?arr.push(x):arr.splice(i,1);save(
 function info(s,a){const k=s+':'+a,r=S.rev[k];let t=S.learned[k]?'Appris le '+fd(S.learned[k]):'';if(r)t+=(t?' · ':'')+'révisé '+r.n+'× (dernière : '+fd(r.last)+')';return t}
 
 /* Vues */
-function pills(){const p=[['all','Toutes'],['small','Petites sourates (≤ 15 versets)'],['favS','Sourates favorites'],['favA','Versets favoris'],['dash','Tableau de bord XP']];
-  $('#pills').innerHTML=p.map(([f,l])=>{const on=f==='favA'?V.t==='favA':f==='dash'?V.t==='dash':(V.t==='list'||V.t==='surah')&&F===f;return`<button class="pill${on?' on':''}" data-f="${f}">${l}</button>`}).join('')+'<button class="pill" data-open="36">Sourate Ya-Sin (36)</button>'}
+function pills(){const p=[['all','Toutes'],['small','Petites sourates (≤ 15 versets)'],['favS','Sourates favorites'],['favA','Versets favoris'],['dash','Tableau de bord XP'],['track','Suivi'],['had','Hadiths An-Nawawi']];
+  $('#pills').innerHTML=p.map(([f,l])=>{const on=['favA','dash','track','had'].includes(f)?V.t===f:(V.t==='list'||V.t==='surah')&&F===f;return`<button class="pill${on?' on':''}" data-f="${f}">${l}</button>`}).join('')+'<button class="pill" data-open="36">Sourate Ya-Sin (36)</button>'}
 function go(v){stopAll();V=v;render();scrollTo(0,0)}
 async function render(){pills();head();app.innerHTML='<div class="empty">Chargement…</div>';
-  try{await surahs();await({list:vList,surah:vSurah,favA:vFavA,dash:vDash}[V.t])()}
+  try{if(V.t!=='had')await surahs();await({list:vList,surah:vSurah,favA:vFavA,dash:vDash,track:vTrack,had:vHad}[V.t])()}
   catch(e){app.innerHTML='<div class="err">Impossible de charger les données depuis api.alquran.cloud. Vérifie ta connexion internet.<br><br><button data-act="retry">Réessayer</button></div>'}}
 
 async function vList(){
@@ -192,16 +194,48 @@ async function vDash(){const L=SL,tot=6236,lc=Object.keys(S.learned).length,done
   <h3 class="s">Versets appris, 14 derniers jours</h3><div class="days">${ds.map(d=>{const c=S.days[d]||0;return`<div ${c?'':'data-z'} style="height:${c/mx*100}%" title="${fd(d)} : ${c}"></div>`}).join('')}</div>
   <h3 class="s">Dernières révisions</h3><div class="list">${rv.length?rv.map(([k,r])=>{const[s,a]=k.split(':').map(Number);return`<div data-open="${s}"><span>${esc(L[s-1].englishName)} · verset ${a}</span><span>${fd(r.last)} · ${r.n}×</span></div>`}).join(''):'<div style="cursor:default;color:var(--mut)">Aucune révision enregistrée.</div>'}</div><div style="height:40px"></div>`}
 
+/* Suivi par sourate */
+function lastOf(s){let b=null;const p=s+':';for(const k in S.learned)if(k.startsWith(p)){const a=+k.slice(p.length),d=S.learned[k];if(!b||d>b.d||(d===b.d&&a>b.a))b={a,d}}return b}
+function recomputeLast(s){const b=lastOf(s);b?S.last[s]=b:delete S.last[s]}
+const age=d=>Math.floor((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5),dm=d=>d.slice(8,10)+'/'+d.slice(5,7);
+function fx(d,pre){if(!d)return'<span class="fx n">—</span>';const g=age(d);return`<span class="fx ${g<=3?'g':g<=10?'o':'r'}" title="${fd(d)} · il y a ${g} j">${pre||''}${dm(d)}</span>`}
+const IC='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+ EAR=IC+'<path d="M7 9a5 5 0 1 1 10 0c0 3-3 3.5-3 6.5a2.5 2.5 0 0 1-5 0"/><path d="M10 9a2 2 0 1 1 4 0"/></svg>',BOOK=IC+'<path d="M5 4h13a1 1 0 0 1 1 1v14H6a1 1 0 0 0-1 1z"/><path d="M5 20V4"/></svg>';
+function vTrack(){app.innerHTML=`<div class="tools"><input id="tq" type="search" placeholder="Rechercher une sourate (numéro ou nom)" value="${esc(TQ)}" autocomplete="off"><label class="chk" style="justify-self:center"><input type="checkbox" id="tall" ${TA?'checked':''}> Afficher toutes les sourates</label></div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Sourate</th><th>Dernier appris</th><th>Dernière écoute</th><th>Dernière lecture</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="inf" style="margin:12px 4px 40px">Fraîcheur : vert ≤ 3 j · orange 4 à 10 j · rouge > 10 j. L’écoute se met à jour à la fin de « Tout écouter » ; les icônes enregistrent la date du jour.</p>`;
+  $('#tq').oninput=e=>{TQ=e.target.value;rows()};$('#tall').onchange=e=>{TA=e.target.checked;rows()};rows()}
+function rows(){const q=norm(TQ),raw=TQ.trim();
+  const L=SL.filter(s=>{const n=s.number;if(raw)return String(n)===raw||(q&&norm(s.englishName).includes(q));return TA||S.last[n]||cnt(n)||S.ear[n]||S.read[n]});
+  $('#tb').innerHTML=L.length?L.map(s=>{const n=s.number,l=S.last[n]||lastOf(n);
+    return`<tr><td><span class="nm" data-open="${n}"><b>${n}.</b> ${esc(s.englishName)}</span></td><td>${fx(l&&l.d,l?'v.'+l.a+' — ':'')}</td><td>${fx(S.ear[n])}</td><td>${fx(S.read[n])}</td>
+    <td class="ac"><button class="ic" data-tr="ear" data-s="${n}" title="Écouté ailleurs" aria-label="Écouté ailleurs">${EAR}</button><button class="ic" data-tr="read" data-s="${n}" title="Lu ailleurs" aria-label="Lu ailleurs">${BOOK}</button></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">Aucune activité enregistrée. Coche « Afficher toutes les sourates » pour en choisir une.</td></tr>'}
+
+/* Hadiths An-Nawawi : lecture uniquement (pas d'XP, pas de mémorisation) */
+const HAD=["Intention","Les degrés de la religion","Les piliers de l’Islam","Les différentes étapes de la création de l’homme","Le rejet de toute innovation","Le licite et l’illicite","La religion c’est le conseil","L’importance de l’unité d’Allah","Souplesse de la législation islamique","La nécessité de faire profit licitement","La Probité","Respect de la vie privée d’autrui","L’abnégation","L’inviolabilité de la vie du musulman","Les attributs des croyants","Maîtrise de soi","Bienfaisance","La haute moralité","L’observation des enseignements d’Allah","La Pudeur","La Droiture","Le devoir minimum du croyant","Source de prospérité","La générosité d’Allah","Charité faite, par les démunis","La Zakat des organes du corps humain","Les caractéristiques du bien et du mal","Les mises en garde du Prophète","Le chemin du Paradis","Les limites d’Allah, à ne pas franchir","L’ascétisme","La prohibition de tout mal","Les fondements de la justice","La lutte contre le blâmable","Droits et Devoirs","La Solidarité","La rétribution des bonnes œuvres","Les effets de l’approbation d’Allah","Les fautes qu’Allah pardonne d’office","La situation de l’homme dans la vie d’ici bas","L’obéissance de la passion aux directives prophétiques","L’immense grâce d’Allah"];
+function vHad(){app.innerHTML=`<div class="tools"><input id="hq" type="search" placeholder="Rechercher par numéro ou titre" value="${esc(HQ)}" autocomplete="off">
+  <div class="acts" style="justify-content:center"><button id="himp" class="hb">Importer les textes (JSON)</button><span class="inf" id="hcnt"></span></div><input type="file" id="hfile" accept="application/json" hidden></div><div id="hl"></div><div style="height:40px"></div>`;
+  $('#hq').oninput=e=>{HQ=e.target.value;hList()};$('#himp').onclick=()=>$('#hfile').click();
+  $('#hfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text()),A=Array.isArray(j)?j:Object.entries(j).map(([n,x])=>({n,...x}));let c=0;
+    A.forEach(x=>{const n=+(x.n||x.numero);if(n>=1&&n<=HAD.length){S.hText[n]={ar:x.ar||'',fr:x.fr||'',src:x.src||x.source||''};c++}});save();toast(c+' hadith(s) importé(s)');hList()}catch(x){toast('Fichier invalide')}};hList()}
+function hList(){const q=norm(HQ),raw=HQ.trim();$('#hcnt').textContent=Object.keys(S.hText).length+'/'+HAD.length+' textes importés';
+  const L=HAD.map((t,i)=>[i+1,t]).filter(([n,t])=>!raw||String(n)===raw||(q&&norm(t).includes(q)));
+  $('#hl').innerHTML=L.length?L.map(([n,t])=>{const x=S.hText[n],r=S.hRead[n];
+    return`<section class="h"><div class="vh"><span class="num">${n}</span><span>${r?'Lu le '+fd(r):''}</span></div><h3>${esc(t)}</h3>${x&&x.ar?`<p class="ar" lang="ar" dir="rtl">${esc(x.ar)}</p>`:''}${x&&x.fr?`<p class="fr">${esc(x.fr)}</p>`:''}${x&&x.src?`<p class="tr">${esc(x.src)}</p>`:''}${x?'':'<p class="inf">Texte non importé.</p>'}
+    <div class="acts"><button class="hb${r?' on':''}" data-hb="${n}">${r?'✓ Marqué comme lu · annuler':'Marqué comme lu'}</button></div></section>`}).join(''):'<div class="empty">Aucun hadith trouvé.</div>'}
+
 /* Événements */
 document.addEventListener('click',e=>{const t=e.target;
-  const pl=t.closest('.pill[data-f]');if(pl){const f=pl.dataset.f;if(f==='favA'||f==='dash')return go({t:f});F=f;return go({t:'list'})}
+  const pl=t.closest('.pill[data-f]');if(pl){const f=pl.dataset.f;if(['favA','dash','track','had'].includes(f))return go({t:f});F=f;return go({t:'list'})}
+  const tr=t.closest('[data-tr]');if(tr){const n=+tr.dataset.s,k=tr.dataset.tr;S[k][n]=today();save();rows();toast(k==='ear'?'Écoute enregistrée':'Lecture enregistrée');return}
+  const hb=t.closest('[data-hb]');if(hb){const n=+hb.dataset.hb;if(S.hRead[n])delete S.hRead[n];else S.hRead[n]=today();save();hList();return}
   const al=t.closest('[data-all]');if(al){e.stopPropagation();e.preventDefault();const n=+al.dataset.all;bulk(n,cnt(n)<SL[n-1].numberOfAyahs);grid();return}
   const hs=t.closest('[data-fs]');if(hs){e.stopPropagation();fav(S.favS,+hs.dataset.fs);hs.classList.toggle('on');hs.textContent=hs.classList.contains('on')?'♥':'♡';if(F==='favS')grid();return}
   const op=t.closest('[data-open]');if(op)return go({t:'surah',n:+op.dataset.open});
   const b=t.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='retry')return render();if(a==='back')return go({t:'list'});
   if(a==='all'){const n=V.n;bulk(n,cnt(n)<SL[n-1].numberOfAyahs);return syncV()}
-  if(a==='chain'){if(P.el&&P.chain)return stopAll();return playV($('.v'),true)}
+  if(a==='chain'){if(P.el&&P.chain)return stopAll();playV($('.v'),true);FULL=true;return}
   const v=b.closest('.v');if(!v)return;const s=+v.dataset.s,n=+v.dataset.a,d=DATA[s].find(x=>x.n===n);
   if(a==='play'){if(P.el&&P.el===v.querySelector('audio')&&!P.chain)return stopAll();playV(v,false)}
   if(a==='tts')tts(d.fr);
