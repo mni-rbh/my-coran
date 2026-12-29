@@ -113,6 +113,19 @@ header{position:static;background:none;border:0;box-shadow:none;backdrop-filter:
 .duo .hero{margin:0;padding:14px;text-align:center;font:inherit;border:0}
 .duo svg{width:80px;height:80px}.duo b{font-size:1.8rem;display:block;line-height:1.1}
 #pills{display:flex;justify-content:center;gap:8px;margin:0 0 10px;scroll-margin-top:12px}
+#pills{gap:0;border-bottom:1px solid var(--line)}
+#pills button{--ink:var(--on-bg);flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;box-shadow:none;padding:10px 4px;color:var(--on-bg);font-weight:600}
+#pills button.on{border-bottom-color:var(--accent)}
+.card .side{margin-left:auto;display:flex;gap:6px;justify-content:flex-end}
+.link{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;border:0;font:inherit}
+.back.top-back{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:5;background:var(--card);color:var(--text);margin-bottom:10px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.cols .hero{padding:12px 6px;text-align:center;margin:0 0 14px}
+.tas{width:100%;aspect-ratio:1;border-radius:50%;font-size:1.7rem;font-weight:700}
+.pray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-size:.75rem}
+.pray button{width:100%;max-width:52px;aspect-ratio:1;border-radius:50%;border:2px solid var(--hl);padding:0;font-size:1.2rem;margin-bottom:4px}
+.pray button[aria-pressed=true]{background:var(--hl);color:var(--hlink)}
+textarea{width:100%;min-height:90px;border-radius:14px;padding:10px;font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--line);margin-bottom:8px}
+.dua{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0;text-align:left}.dua p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -133,7 +146,7 @@ header{position:static;background:none;border:0;box-shadow:none;backdrop-filter:
 <div id="toast" role="status"></div>
 <script>
 const K='coran_v1',API='https://api.alquran.cloud/v1/';
-const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},last:{},ear:{},read:{},hRead:{},hText:{},theme:'bordeaux',act:null,desc:false};
+const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},last:{},ear:{},read:{},hRead:{},hText:{},theme:'bordeaux',act:null,desc:false,pr:{},regles:false,tasbih:{d:'',n:[33,33,34]},douas:[]};
 const $=s=>document.querySelector(s),app=$('#app');
 let S=load(),SL=null,DATA={},V={t:'home'},F='all',Q='',TQ='',TA=false,HQ='';
 function load(){try{return Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return structuredClone(DEF)}}
@@ -187,29 +200,29 @@ function info(s,a){const k=s+':'+a,r=S.rev[k];let t=S.learned[k]?'Appris le '+fd
 
 /* Vues */
 function pills(){
-  const p=$('#pills');if(p)p.innerHTML=[['all','Sourates 📖'],['learn','En apprentissage 🧠']].map(([f,l])=>`<button class="pill${F===f?' on':''}" data-f="${f}" aria-pressed="${F===f}">${l}</button>`).join('');
-  const cur=V.t==='surah'?'list':V.t;
-  $('#nav').innerHTML=[['home','🏠','Accueil'],['list','📖','Sourates'],['track','🗓️','Suivi']].map(([v,i,l])=>`<button data-go="${v}" class="${cur===v?'on':''}"><i aria-hidden="true">${i}</i>${l}</button>`).join('');
-  $('#ttl').textContent={track:'Suivi',stats:'Statistiques',had:'Hadiths'}[V.t]||'';$('#ttl').hidden=!$('#ttl').textContent}
+  const p=$('#pills');if(p)p.innerHTML=[['all','Sourates'],['learn','Apprentissage'],['favS','Favoris']].map(([f,l])=>`<button class="pill${F===f?' on':''}" data-f="${f}" aria-pressed="${F===f}">${l}</button>`).join('');
+  const cur=['din','douas'].includes(V.t)?V.t:'home';
+  $('#nav').innerHTML=[['home','🏠','Tableau de bord'],['din','🌙','Dîn'],['douas','🤲','Douas']].map(([v,i,l])=>`<button data-go="${v}" class="${cur===v?'on':''}"><i aria-hidden="true">${i}</i>${l}</button>`).join('');
+  $('#ttl').textContent={track:'Suivi',stats:'Statistiques',had:'Hadiths',din:'Dîn',douas:'Douas'}[V.t]||'';$('#ttl').hidden=!$('#ttl').textContent}
 function go(v){stopAll();V=v;render();scrollTo(0,0)}
 async function render(){const toGrid=V.t==='list';if(toGrid)V={t:'home'};pills();head();app.innerHTML='<div class="empty">Chargement…</div>';
-  try{if(V.t!=='had')await surahs();await({home:vList,stats:vDash,surah:vSurah,track:vTrack,had:vHad}[V.t])();if(toGrid)$('#pills').scrollIntoView()}
+  try{if(!['had','din','douas'].includes(V.t))await surahs();await({home:vList,stats:vDash,surah:vSurah,track:vTrack,din:vDin,douas:vDouas,had:vHad}[V.t])();if(toGrid)$('#pills').scrollIntoView()}
   catch(e){app.innerHTML='<div class="err">Impossible de charger les données depuis api.alquran.cloud. Vérifie ta connexion internet.<br><br><button data-act="retry">Réessayer</button></div>'}}
 
 async function vList(){
   app.innerHTML=hero()+`<div id="pills"></div><div class="tools"><div class="sw"><span id="l1">1 à 114</span><input type="checkbox" id="ord" ${S.desc?'checked':''}><label class="t" for="ord"></label><span id="l2">114 à 1</span></div>
   <input id="q" type="search" placeholder="Rechercher par numéro ou nom" value="${esc(Q)}" autocomplete="off"></div><div class="grid" id="grid"></div>`;
-  pills();$('#q').oninput=e=>{Q=e.target.value;grid()};$('#ord').onchange=e=>{S.desc=e.target.checked;save();grid()};grid()}
+  pills();verse();$('#q').oninput=e=>{Q=e.target.value;grid()};$('#ord').onchange=e=>{S.desc=e.target.checked;save();grid()};grid()}
 function grid(){let L=SL.slice();const q=norm(Q),raw=Q.trim();
   $('#l1').className=S.desc?'':'on';$('#l2').className=S.desc?'on':'';
-  if(F==='learn')L=L.filter(s=>{const c=cnt(s.number);return c>0&&c<s.numberOfAyahs});
+  if(F==='favS')L=L.filter(s=>S.favS.includes(s.number));if(F==='learn')L=L.filter(s=>{const c=cnt(s.number);return c>0&&c<s.numberOfAyahs});
   if(raw)L=L.filter(s=>String(s.number)===raw||norm(s.englishName).includes(q)&&q||s.name.includes(raw));
   if(S.desc)L.reverse();
   $('#grid').innerHTML=L.length?L.map(s=>{const c=cnt(s.number),p=Math.round(c/s.numberOfAyahs*100),f=S.favS.includes(s.number);
-    return`<article class="card" data-open="${s.number}"><div class="top"><span class="num">${s.number}</span><div class="side"><button class="all${c===s.numberOfAyahs?' on':''}" data-all="${s.number}" title="${c===s.numberOfAyahs?'Tout décocher':'Tout appris'}" aria-label="Tout appris">✓</button></div></div>
+    return`<article class="card" data-open="${s.number}"><div class="top"><span class="num">${s.number}</span><div class="side"><button class="heart${f?' on':''}" data-fs="${s.number}" title="Favori" aria-label="Favori" aria-pressed="${f}">${f?'♥':'♡'}</button><button class="all${c===s.numberOfAyahs?' on':''}" data-all="${s.number}" title="${c===s.numberOfAyahs?'Tout décocher':'Tout appris'}" aria-label="Tout appris">✓</button></div></div>
     <h3>${esc(s.englishName)}</h3><div class="ar" lang="ar">${esc(s.name.replace('سورة ',''))}</div>
     <p>Révélée à ${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets</p>
-    <div class="bar"><i style="width:${p}%"></i></div><div class="meta"><span>${c}/${s.numberOfAyahs}</span><span>${p}%</span></div></article>`}).join(''):'<div class="empty">'+(F==='learn'&&!raw?'Aucune sourate en cours. Coche un premier verset pour qu’elle apparaisse ici.':'Aucune sourate trouvée.')+'</div>'}
+    <div class="bar"><i style="width:${p}%"></i></div><div class="meta"><span>${c}/${s.numberOfAyahs}</span><span>${p}%</span></div></article>`}).join(''):'<div class="empty">'+(F==='favS'&&!raw?'Aucun favori. Touche ♡ sur une sourate.':F==='learn'&&!raw?'Aucune sourate en cours. Coche un premier verset pour qu’elle apparaisse ici.':'Aucune sourate trouvée.')+'</div>'}
 
 function vHTML(s,v,named){const k=s+':'+v.n,l=!!S.learned[k],f=S.favA.includes(k);
   return`<section class="v${l?' done':''}" data-s="${s}" data-a="${v.n}"><div class="vh"><span class="num">${v.n}</span><span>${named?esc(SL[s-1].englishName)+' · verset '+v.n:''}</span></div>
@@ -234,13 +247,36 @@ async function vDash(){const L=SL,tot=6236,lc=Object.keys(S.learned).length,done
 function resume(){if(S.act)return S.act;
   const top=o=>Object.entries(o).sort((a,b)=>(b[1].d||b[1]).localeCompare(a[1].d||a[1]))[0],l=top(S.last),r=top(S.read);
   if(l&&(!r||l[1].d>=r[1]))return{type:'apprentissage',n:+l[0]};return r?{type:'lecture',n:+r[0]}:null}
-function flower(n){const p=n?(n-1)%8+1:0;
-  return`<svg viewBox="-50 -50 100 100" width="104" height="104" role="img" aria-label="Fleur de ${n} jours">${[...Array(8)].map((_,i)=>`<ellipse cy="-27" rx="12" ry="21" transform="rotate(${i*45})" style="fill:${i<p?'var(--hl)':'none'};stroke:var(--hl);stroke-width:1.5;opacity:${i<p?1:.45}"/>`).join('')}<circle r="13" style="fill:var(--accent-soft);stroke:var(--text);stroke-width:2"/></svg>`}
-function hero(){const a=resume(),n=streak(),learn=a&&a.type==='apprentissage',nb=SL.filter(s=>S.last[s.number]||cnt(s.number)||S.ear[s.number]||S.read[s.number]).length;
-  return`<div class="hero"><h2>${learn?'Reprendre l’apprentissage':a?'Reprendre lecture':'Commencer'}</h2><p>${a?esc(SL[a.n-1].englishName)+(learn?` · ${cnt(a.n)}/${SL[a.n-1].numberOfAyahs} versets`:''):'Al-Fatiha pour débuter.'}</p>
+const VDJ='2:152 2:153 2:186 2:255 2:286 3:139 3:159 4:36 6:162 7:56 8:46 9:51 11:88 13:28 14:7 16:90 16:97 17:23 17:80 18:10 20:114 21:87 23:118 24:35 25:63 29:69 31:17 31:18 33:41 39:53 40:60 41:34 42:19 49:10 49:13 50:16 51:56 57:4 59:22 64:11 65:3 67:2 73:8 93:5 94:5 94:6 99:7'.split(' ');
+async function verse(){const ref=VDJ[Math.floor(Date.parse(today())/864e5)%VDJ.length],el=$('#vdj');let t;
+  try{const c=JSON.parse(localStorage.getItem('vdj'));if(c&&c.ref===ref)t=c.t}catch(e){}
+  if(!t)try{t=(await getJ('https://api.alquran.cloud/v1/ayah/'+ref+'/fr.hamidullah')).text;localStorage.setItem('vdj',JSON.stringify({ref,t}))}catch(e){}
+  if(el&&el.isConnected){const[s,v]=ref.split(':');el.innerHTML=`<p style="color:var(--ink)">${t?esc(t):'Texte indisponible hors connexion.'}</p><b>s${s} v${v}</b>`}}
+function hero(){const a=resume(),learn=a&&a.type==='apprentissage',nb=SL.filter(s=>S.last[s.number]||cnt(s.number)||S.ear[s.number]||S.read[s.number]).length;
+  return`<div class="hero"><h2>Verset du jour</h2><div id="vdj">Chargement…</div></div>
+  <div class="hero"><h2>${learn?'Reprendre l’apprentissage':a?'Reprendre lecture':'Commencer'}</h2><p>${a?esc(SL[a.n-1].englishName)+(learn?` · ${cnt(a.n)}/${SL[a.n-1].numberOfAyahs} versets`:''):'Al-Fatiha pour débuter.'}</p>
   <button class="pill on" ${a?'data-resume':'data-open="1"'}>${learn?'Continuer les versets':a?'Continuer à lire':'Ouvrir'}</button></div>
-  <div class="duo"><div class="hero">${flower(n)}<b>${n}</b>${n>1?'jours':'jour'} de série${n>8?`<div>${'🌸'.repeat(Math.min(Math.floor((n-1)/8),6))}</div>`:''}</div>
-  <button class="hero" data-go="track"><span style="font-size:2.4rem" aria-hidden="true">🗓️</span><b>${nb}</b>Suivi<br><small>sourate${nb>1?'s':''} ouverte${nb>1?'s':''}</small></button></div>`}
+  <button class="hero link" data-go="track"><span><b>Suivi</b><br>${nb} sourate${nb>1?'s':''} ouverte${nb>1?'s':''}</span><span aria-hidden="true">→</span></button>`}
+
+/* Dîn et Douas */
+const PR=['Fajr','Dhuhr','Asr','Maghrib','Isha'],TAS=[['Subhan Allah',33],['Al-hamdu lillah',33],['Allahu akbar',34]];
+function vDin(){if(S.tasbih.d!==today())S.tasbih={d:today(),n:TAS.map(t=>t[1])};const p=S.pr[today()]||[];
+  app.innerHTML=`<div class="cols">${TAS.map(([l],i)=>`<div class="hero"><p>${l}</p><button class="tas" data-tas="${i}" aria-label="Décompter ${l}">${S.tasbih.n[i]||'✓'}</button><button data-tasr="${i}" aria-label="Réinitialiser ${l}">↺</button></div>`).join('')}</div>
+  <div class="hero"><h2>Prières du jour</h2><div class="pray">${PR.map((l,i)=>`<div><button data-pr="${i}" aria-label="${l}" aria-pressed="${!!p[i]}">${p[i]?'✓':''}</button><br>${l}</div>`).join('')}</div></div>
+  <div class="hero"><h2>Suivi des règles</h2><label class="chk"><input type="checkbox" id="regles" ${S.regles?'checked':''}> Période en cours</label>${S.regles?'<p role="status" style="margin-top:10px;color:var(--ink)"><b>Vous êtes impur et écarté de certaines obligations</b></p>':''}</div>`;
+  $('#regles').onchange=e=>{S.regles=e.target.checked;save();vDin()}}
+let DL=null;
+function vDouas(){app.innerHTML=`<div class="hero"><textarea id="dtxt" aria-label="Ta doua" placeholder="Écris ta doua…"></textarea><button class="pill on" data-dadd>Écrire une doua</button></div>${[[false,'Invocations en cours','✉️'],[true,'Invocations exaucées','💌']].map(([ok,l,i])=>{const L=S.douas.filter(d=>d.ok===ok);
+  return`<div class="hero"><h2>${i} ${l} (${L.length})</h2><button data-dl="${ok}">${DL===ok?'− Masquer':'+ Voir en liste'}</button>${DL===ok?L.map(d=>`<div class="dua"><p>${esc(d.t)}</p><button data-dt="${d.id}">${ok?'Remettre en cours':'Exaucée ✓'}</button><button data-dx="${d.id}" aria-label="Supprimer">✕</button></div>`).join('')||'<p>Aucune pour l’instant.</p>':''}</div>`}).join('')}`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tas],[data-tasr],[data-pr],[data-dadd],[data-dl],[data-dt],[data-dx]');if(!b)return;const d=b.dataset;
+  if(d.tas!==undefined){if(S.tasbih.n[d.tas]>0)S.tasbih.n[d.tas]--;save();return vDin()}
+  if(d.tasr!==undefined){S.tasbih.n[d.tasr]=TAS[d.tasr][1];save();return vDin()}
+  if(d.pr!==undefined){const p=S.pr[today()]||[false,false,false,false,false];p[d.pr]=!p[d.pr];S.pr[today()]=p;save();return vDin()}
+  if(d.dadd!==undefined){const t=$('#dtxt').value.trim();if(!t)return toast('Écris ta doua d’abord');S.douas.unshift({id:Date.now(),t,d:today(),ok:false});DL=false}
+  else if(d.dl!==undefined){const ok=d.dl==='true';DL=DL===ok?null:ok;const keep=$('#dtxt').value;vDouas();$('#dtxt').value=keep;return}
+  else if(d.dt){const x=S.douas.find(x=>x.id===+d.dt);x.ok=!x.ok}
+  else{if(!confirm('Supprimer cette doua ?'))return;S.douas=S.douas.filter(x=>x.id!==+d.dx)}
+  save();vDouas()});
 
 /* Suivi par sourate */
 function lastOf(s){let b=null;const p=s+':';for(const k in S.learned)if(k.startsWith(p)){const a=+k.slice(p.length),d=S.learned[k];if(!b||d>b.d||(d===b.d&&a>b.a))b={a,d}}return b}
@@ -249,7 +285,7 @@ const age=d=>Math.floor((new Date(today()+'T12:00')-new Date(d+'T12:00'))/864e5)
 function fx(d,pre){if(!d)return'<span class="fx n">—</span>';const g=age(d);return`<span class="fx ${g<=3?'g':g<=10?'o':'r'}" title="${fd(d)} · il y a ${g} j">${pre||''}${dm(d)}</span>`}
 const IC='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
  EAR=IC+'<path d="M7 9a5 5 0 1 1 10 0c0 3-3 3.5-3 6.5a2.5 2.5 0 0 1-5 0"/><path d="M10 9a2 2 0 1 1 4 0"/></svg>',BOOK=IC+'<path d="M5 4h13a1 1 0 0 1 1 1v14H6a1 1 0 0 0-1 1z"/><path d="M5 20V4"/></svg>';
-function vTrack(){app.innerHTML=`<div class="tools"><input id="tq" type="search" placeholder="Rechercher une sourate (numéro ou nom)" value="${esc(TQ)}" autocomplete="off"><label class="chk" style="justify-self:center"><input type="checkbox" id="tall" ${TA?'checked':''}> Afficher toutes les sourates</label></div>
+function vTrack(){app.innerHTML=`<button class="back top-back" data-go="home">← Retour</button><div class="tools"><input id="tq" type="search" placeholder="Rechercher une sourate (numéro ou nom)" value="${esc(TQ)}" autocomplete="off"><label class="chk" style="justify-self:center"><input type="checkbox" id="tall" ${TA?'checked':''}> Afficher toutes les sourates</label></div>
   <div class="tw"><table class="tbl"><thead><tr><th>Sourate</th><th>Dernier appris</th><th>Dernière écoute</th><th>Dernière lecture</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
   <p class="inf" style="margin:12px 4px 40px">Fraîcheur : vert ≤ 3 j · orange 4 à 10 j · rouge > 10 j. L’écoute se met à jour à la fin de « Tout écouter » ; les icônes enregistrent la date du jour.</p>`;
   $('#tq').oninput=e=>{TQ=e.target.value;rows()};$('#tall').onchange=e=>{TA=e.target.checked;rows()};rows()}
