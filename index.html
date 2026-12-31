@@ -176,11 +176,30 @@ async function surahData(n){if(DATA[n])return DATA[n];try{const c=localStorage.g
 const AUDIO='https://cdn.islamic.network/quran/audio/128/ar.alafasy/';
 let P={el:null,chain:false},FULL=false;
 const pauseAll=()=>document.querySelectorAll('.v audio').forEach(a=>a.pause());
-function stopAll(){FULL=false;pauseAll();P={el:null,chain:false};speechSynthesis.cancel();mark()}
-function playV(v,chain){if(!chain)FULL=false;speechSynthesis.cancel();pauseAll();const a=v.querySelector('audio');if(!a.getAttribute('src')){toast('Audio indisponible pour ce verset');return}P={el:a,chain};a.currentTime=0;a.play().catch(()=>{toast('Audio indisponible');FULL=false;P={el:null,chain:false};mark()});mark();if(chain)v.scrollIntoView({behavior:'smooth',block:'center'})}
+function stopAll(){stopDuo();FULL=false;pauseAll();P={el:null,chain:false};speechSynthesis.cancel();mark()}
+function playV(v,chain){stopDuo();if(!chain)FULL=false;speechSynthesis.cancel();pauseAll();const a=v.querySelector('audio');if(!a.getAttribute('src')){toast('Audio indisponible pour ce verset');return}P={el:a,chain};a.currentTime=0;a.play().catch(()=>{toast('Audio indisponible');FULL=false;P={el:null,chain:false};mark()});mark();if(chain)v.scrollIntoView({behavior:'smooth',block:'center'})}
 document.addEventListener('ended',e=>{const a=e.target;if(a.tagName!=='AUDIO')return;if(P.chain){const nx=a.closest('.v').nextElementSibling;if(nx&&nx.classList.contains('v'))return playV(nx,true);if(FULL){const s=+a.closest('.v').dataset.s;S.ear[s]=today();touch(0);save();toast('Écoute complète enregistrée')}}FULL=false;P={el:null,chain:false};mark()},true);
 function mark(){document.querySelectorAll('.v').forEach(e=>{const on=!!P.el&&P.el===e.querySelector('audio');e.classList.toggle('playing',on);const b=e.querySelector('[data-act=play]');if(b)b.textContent=on?'❚❚ Pause':'▶ Écouter'});const c=$('[data-act=chain]');if(c)c.textContent=P.el&&P.chain?'❚❚ Arrêter':'▶ Tout écouter'}
-function tts(t){FULL=false;pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
+function tts(t){stopDuo();FULL=false;pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
+
+/* Arabe puis français, verset par verset : un seul lecteur, débloqué par le premier appui */
+const DA=new Audio();let D=null;
+function duoLabel(){const b=$('[data-duo]');if(b)b.textContent=!D?'▶ Écouter arabe / français':DA.paused?'▶ Reprendre arabe / français':'❚❚ Pause arabe / français'}
+DA.onplay=DA.onpause=duoLabel;
+function stopDuo(){if(!D)return;D=null;DA.pause();document.querySelectorAll('.v.playing').forEach(e=>e.classList.remove('playing'));duoLabel()}
+function duoFail(){stopDuo();toast('Audio indisponible. Vérifie ta connexion.')}
+async function duoStep(){const d=D;if(!d)return;let src=AUDIO+d.v[d.i].g+'.mp3';
+  if(d.fr){const L=await d.urls;if(D!==d)return;if(!L)return duoFail();src=L[d.i]}
+  DA.src=src;DA.play().catch(e=>{if(D===d&&e.name!=='AbortError')duoLabel()});
+  document.querySelectorAll('.v').forEach((el,k)=>{el.classList.toggle('playing',k===d.i);if(k===d.i&&!d.fr)el.scrollIntoView({behavior:'smooth',block:'center'})})}
+DA.onended=()=>{if(!D)return;if(D.fr)D.i++;D.fr=!D.fr;
+  if(D.i<D.v.length)return duoStep();
+  S.ear[D.n]=today();touch(0);save();toast('Écoute complète enregistrée');stopDuo()};
+DA.onerror=()=>{if(D)duoFail()};
+function duo(){if(D){if(DA.paused)DA.play().catch(duoFail);else DA.pause();return}
+  const n=V.n;stopAll();
+  D={n,i:0,fr:false,v:DATA[n],urls:getJ(`${API}surah/${n}/fr.leclerc`).then(x=>x.ayahs.map(a=>a.audio)).catch(()=>null)};duoStep();duoLabel()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-duo]'))duo()});
 
 /* Progression */
 function learn(s,a,on){const k=s+':'+a,tot=SL[s-1].numberOfAyahs;
@@ -233,7 +252,7 @@ async function vSurah(){const n=V.n,s=SL[n-1],d=await surahData(n);
   app.innerHTML=`<button class="back" data-act="back">← Toutes les sourates</button>
   <div class="sh"><div><h2>${n}. ${esc(s.englishName)}</h2><div class="meta"><span>${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets · Hamidullah · Mishary Alafasy</span></div></div><div class="ar" lang="ar">${esc(s.name)}</div></div>
   <div class="bar"><i id="pb"></i></div><div class="meta" id="pt"></div>
-  <div class="acts" style="margin:14px 0"><button class="pill on" data-act="chain">▶ Tout écouter</button><button class="pill" data-act="all" id="allbtn"></button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog();
+  <div class="acts" style="margin:14px 0"><button class="pill on" data-duo>▶ Écouter arabe / français</button><button class="pill" data-act="chain">▶ Tout écouter</button><button class="pill" data-act="all" id="allbtn"></button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog();
   if(!cnt(n)){mark_act('lecture',n);save()}
   if(V.learn){const x=[...app.querySelectorAll('.v')].find(e=>!S.learned[n+':'+e.dataset.a]);if(x)x.scrollIntoView()}}
 function prog(){if(V.t!=='surah')return;const n=V.n,t=SL[n-1].numberOfAyahs,c=cnt(n);$('#pb').style.width=c/t*100+'%';$('#pt').innerHTML=`<span>${c}/${t} versets appris</span><span>${Math.round(c/t*100)}%</span>`;$('#allbtn').textContent=c===t?'Tout décocher':'Tout marquer comme appris'}
