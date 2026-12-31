@@ -183,23 +183,34 @@ function mark(){document.querySelectorAll('.v').forEach(e=>{const on=!!P.el&&P.e
 function tts(t){stopDuo();FULL=false;pauseAll();P={el:null,chain:false};mark();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('fr'));if(v)u.voice=v;speechSynthesis.speak(u)}
 
 /* Arabe puis français, verset par verset : un seul lecteur, débloqué par le premier appui */
-const DA=new Audio();let D=null;
-function duoLabel(){const b=$('[data-duo]');if(b)b.textContent=!D?'▶ Écouter arabe / français':DA.paused?'▶ Reprendre arabe / français':'❚❚ Pause arabe / français'}
-DA.onplay=DA.onpause=duoLabel;
-function stopDuo(){if(!D)return;D=null;DA.pause();document.querySelectorAll('.v.playing').forEach(e=>e.classList.remove('playing'));duoLabel()}
-function duoFail(){stopDuo();toast('Audio indisponible. Vérifie ta connexion.')}
-async function duoStep(){const d=D;if(!d)return;let src=AUDIO+d.v[d.i].g+'.mp3';
-  if(d.fr){const L=await d.urls;if(D!==d)return;if(!L)return duoFail();src=L[d.i]}
-  DA.src=src;DA.play().catch(e=>{if(D===d&&e.name!=='AbortError')duoLabel()});
+const DA=new Audio();let D=null,DT=null,WL=null,SEEN=0;
+function duoLabel(){const b=$('[data-duo]');if(b)b.textContent=!D?'▶ Écouter arabe / français':D.bad||DA.paused?'▶ Reprendre au verset '+(D.i+1):'❚❚ Pause (verset '+(D.i+1)+')'}
+async function awake(){try{if(D&&navigator.wakeLock&&(!WL||WL.released))WL=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
+DA.onplay=()=>{SEEN=Date.now();duoLabel()};DA.onpause=duoLabel;
+DA.onplaying=DA.ontimeupdate=()=>{SEEN=Date.now();if(D)D.tries=0};
+function stopDuo(){if(!D)return;D=null;clearTimeout(DT);DA.pause();if(WL)WL.release().catch(()=>{});document.querySelectorAll('.v.playing').forEach(e=>e.classList.remove('playing'));duoLabel()}
+/* coupure réseau : 4 nouveaux essais, puis on garde la position */
+function duoRetry(){const d=D;if(!d)return;clearTimeout(DT);
+  if(++d.tries>4){d.bad=true;DA.pause();duoLabel();return toast('Coupure au verset '+(d.i+1)+' : touche Reprendre')}
+  DT=setTimeout(()=>{if(D===d)duoStep()},d.tries*1500)}
+setInterval(()=>{if(D&&!D.bad&&!DA.paused&&Date.now()-SEEN>15000){SEEN=Date.now();duoRetry()}},5000);
+async function duoStep(){const d=D;if(!d)return;d.bad=false;SEEN=Date.now();let src=AUDIO+d.v[d.i].g+'.mp3';
+  if(d.fr){let L=await d.urls;if(D!==d)return;if(!L){d.urls=frUrls(d.n);return duoRetry()}src=L[d.i]}
+  DA.src=src;DA.play().catch(e=>{if(D===d&&e.name!=='AbortError')duoLabel()});duoLabel();
   document.querySelectorAll('.v').forEach((el,k)=>{el.classList.toggle('playing',k===d.i);if(k===d.i&&!d.fr)el.scrollIntoView({behavior:'smooth',block:'center'})})}
 DA.onended=()=>{if(!D)return;if(D.fr)D.i++;D.fr=!D.fr;
-  if(D.i<D.v.length)return duoStep();
-  S.ear[D.n]=today();touch(0);save();toast('Écoute complète enregistrée');stopDuo()};
-DA.onerror=()=>{if(D)duoFail()};
-function duo(){if(D){if(DA.paused)DA.play().catch(duoFail);else DA.pause();return}
-  const n=V.n;stopAll();
-  D={n,i:0,fr:false,v:DATA[n],urls:getJ(`${API}surah/${n}/fr.leclerc`).then(x=>x.ayahs.map(a=>a.audio)).catch(()=>null)};duoStep();duoLabel()}
+  if(D.i<D.end)return duoStep();
+  if(D.full){S.ear[D.n]=today();touch(0);save()}toast('Écoute terminée');stopDuo()};
+DA.onerror=()=>{if(D)duoRetry()};
+const frUrls=n=>getJ(`${API}surah/${n}/fr.leclerc`).then(x=>x.ayahs.map(a=>a.audio)).catch(()=>null);
+function duo(){if(D){clearTimeout(DT);D.tries=0;awake();
+    if(D.bad||DA.error)duoStep();else if(DA.paused)DA.play().catch(()=>duoStep());else DA.pause();return}
+  const n=V.n,v=DATA[n],num=(id,def)=>Math.min(v.length,Math.max(1,parseInt($(id).value,10)||def));
+  const from=num('#from',1),end=Math.max(from,num('#to',v.length));$('#from').value=from;$('#to').value=end;
+  stopAll();D={n,v,i:from-1,end,full:from===1&&end===v.length,fr:false,tries:0,urls:frUrls(n)};awake();duoStep()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-duo]'))duo()});
+document.addEventListener('change',e=>{if(e.target.matches('#from,#to'))stopDuo()});
 
 /* Progression */
 function learn(s,a,on){const k=s+':'+a,tot=SL[s-1].numberOfAyahs;
@@ -252,7 +263,7 @@ async function vSurah(){const n=V.n,s=SL[n-1],d=await surahData(n);
   app.innerHTML=`<button class="back" data-act="back">← Toutes les sourates</button>
   <div class="sh"><div><h2>${n}. ${esc(s.englishName)}</h2><div class="meta"><span>${s.revelationType==='Meccan'?'La Mecque':'Médine'} · ${s.numberOfAyahs} versets · Hamidullah · Mishary Alafasy</span></div></div><div class="ar" lang="ar">${esc(s.name)}</div></div>
   <div class="bar"><i id="pb"></i></div><div class="meta" id="pt"></div>
-  <div class="acts" style="margin:14px 0"><button class="pill on" data-duo>▶ Écouter arabe / français</button><button class="pill" data-act="chain">▶ Tout écouter</button><button class="pill" data-act="all" id="allbtn"></button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog();
+  <div class="acts" style="margin:14px 0"><label class="chk">Du verset <input id="from" type="number" inputmode="numeric" min="1" max="${d.length}" value="1" style="width:5.5em"></label><label class="chk">au <input id="to" type="number" inputmode="numeric" min="1" max="${d.length}" value="${d.length}" style="width:5.5em"></label><button class="pill on" data-duo>▶ Écouter arabe / français</button><button class="pill" data-act="chain">▶ Tout écouter</button><button class="pill" data-act="all" id="allbtn"></button></div>${d.map(v=>vHTML(n,v)).join('')}<div style="height:40px"></div>`;prog();
   if(!cnt(n)){mark_act('lecture',n);save()}
   if(V.learn){const x=[...app.querySelectorAll('.v')].find(e=>!S.learned[n+':'+e.dataset.a]);if(x)x.scrollIntoView()}}
 function prog(){if(V.t!=='surah')return;const n=V.n,t=SL[n-1].numberOfAyahs,c=cnt(n);$('#pb').style.width=c/t*100+'%';$('#pt').innerHTML=`<span>${c}/${t} versets appris</span><span>${Math.round(c/t*100)}%</span>`;$('#allbtn').textContent=c===t?'Tout décocher':'Tout marquer comme appris'}
