@@ -126,6 +126,34 @@ header{position:static;background:none;border:0;box-shadow:none;backdrop-filter:
 .pray button[aria-pressed=true]{background:var(--hl);color:var(--hlink)}
 textarea{width:100%;min-height:90px;border-radius:14px;padding:10px;font:inherit;background:var(--card2);color:var(--text);border:1px solid var(--line);margin-bottom:8px}
 .dua{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:10px 0;text-align:left}.dua p{flex:1;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+#burger{margin-left:auto}
+.zen,#sheet{--paper:color-mix(in srgb,var(--bg) 22%,#fff);--tx:var(--on-bg);background:var(--paper);color:var(--tx);border:0;border-radius:28px;padding:18px 14px}
+.zen{margin-bottom:12px}
+.zen button,#sheet button,#sheet .chk{--ink:var(--tx);color:var(--tx);background:none;box-shadow:none}
+.calh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.calh h2{margin:0;font-size:1.15rem;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:6px;text-align:center}
+.cal small{font-size:.7rem;opacity:.55}
+.zen .cal button{padding:2px 0 4px;border-radius:12px;display:grid;justify-items:center;gap:2px;min-width:0}
+.cal b{font-weight:600;font-size:.9rem;width:28px;height:28px;line-height:28px;border-radius:50%}
+.cal [aria-current] b{background:var(--accent);color:#fff}
+.cal i{display:block;width:16px;height:3px;border-radius:3px}
+.zen .cal .r{background:color-mix(in srgb,var(--accent-soft) 28%,transparent)}
+.cal button:disabled{opacity:.3;cursor:default}
+.key{margin:12px 0 0;text-align:center;font-size:.72rem;opacity:.65}
+#sheet{width:min(440px,100%);max-height:85vh;margin:auto auto 0;border-radius:28px 28px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#sheet::backdrop{background:rgba(20,5,10,.35)}
+#sheet h2{margin:0;font-size:1.15rem}
+.row{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-top:10px;font-size:.85rem}
+#sheet .row button{padding:.45rem 0;font-size:.75rem;border:1.5px solid var(--c)}
+#sheet .row button[aria-pressed=true]{background:var(--c);color:#fff;font-weight:700}
+#sheet .pray{margin-top:14px}
+#sheet .pray button{max-width:40px;border:1.5px solid var(--accent)}
+#sheet .pray button[aria-pressed=true]{background:var(--accent);color:#fff}
+#sheet .chk{padding:14px 0 0;font-weight:500}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;font-size:.72rem;padding:12px 6px}
+.zen.mini button[data-tas]{width:56px;height:56px;margin:auto;padding:0;border:1.5px solid var(--accent);border-radius:50%;font-size:1.2rem;display:block}
+.zen.mini button[data-tasr]{padding:2px 10px;opacity:.6}
+#sync input{width:100%;margin-bottom:8px;font-size:16px}
 </style>
 </head>
 <body>
@@ -133,7 +161,11 @@ textarea{width:100%;min-height:90px;border-radius:14px;padding:10px;font:inherit
 <dialog id="menu" aria-label="Paramètres">
   <div class="mh"><h2>Paramètres</h2><button id="close" aria-label="Fermer">✕</button></div>
   <h3>Thème</h3><div class="themes"><button data-th="bordeaux">Bordeaux</button><button data-th="bleu">Bleu</button><button data-th="rose-pastel">Rose pastel</button></div>
-  <h3>Compte &amp; Sync</h3><p>Synchro non branchée : ta progression reste sur cet appareil.</p>
+  <h3>Compte &amp; Sync</h3><div id="sync">
+    <div id="sout"><input id="mail" type="email" autocomplete="username" placeholder="E-mail" aria-label="E-mail"><input id="pwd" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe"><div class="themes"><button id="sin">Se connecter</button><button id="sup">Créer le compte</button></div></div>
+    <div id="sconf" class="themes" hidden><button id="kr">Garder la version en ligne</button><button id="kl">Garder cet appareil</button></div>
+    <button id="soff" hidden>Se déconnecter</button><p id="smsg" role="status"></p>
+  </div>
   <div class="themes"><button id="exp">Exporter JSON</button><button id="imp">Importer JSON</button></div>
   <input type="file" id="file" accept="application/json" hidden>
   <h3>Progression</h3><button data-go="stats">Statistiques</button>
@@ -146,7 +178,7 @@ textarea{width:100%;min-height:90px;border-radius:14px;padding:10px;font:inherit
 <div id="toast" role="status"></div>
 <script>
 const K='coran_v1',API='https://api.alquran.cloud/v1/';
-const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},last:{},ear:{},read:{},hRead:{},hText:{},theme:'bordeaux',act:null,desc:false,pr:{},regles:false,tasbih:{d:'',n:[33,33,34]},douas:[]};
+const DEF={learned:{},favS:[],favA:[],xp:0,streak:{n:0,last:null},rev:{},days:{},done:{},last:{},ear:{},read:{},hRead:{},hText:{},theme:'bordeaux',act:null,desc:false,pr:{},regles:false,tasbih:{d:'',n:[33,33,34]},douas:[],cal:{},per:[],rx:{}};
 const $=s=>document.querySelector(s),app=$('#app');
 let S=load(),SL=null,DATA={},V={t:'home'},F='all',Q='',TQ='',TA=false,HQ='';
 function load(){try{return Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){return structuredClone(DEF)}}
@@ -234,7 +266,7 @@ function pills(){
   const cur=['din','douas'].includes(V.t)?V.t:'home';
   $('#nav').innerHTML=[['home','🏠','Tableau de bord'],['din','🌙','Dîn'],['douas','🤲','Douas']].map(([v,i,l])=>`<button data-go="${v}" class="${cur===v?'on':''}"><i aria-hidden="true">${i}</i>${l}</button>`).join('');
   $('#ttl').textContent={track:'Suivi',stats:'Statistiques',had:'Hadiths',din:'Dîn',douas:'Douas'}[V.t]||'';$('#ttl').hidden=!$('#ttl').textContent}
-function go(v){stopAll();V=v;render();scrollTo(0,0)}
+function go(v){stopAll();sheet.close();MO=0;V=v;render();scrollTo(0,0)}
 async function render(){const toGrid=V.t==='list';if(toGrid)V={t:'home'};pills();head();app.innerHTML='<div class="empty">Chargement…</div>';
   try{if(!['had','din','douas'].includes(V.t))await surahs();await({home:vList,stats:vDash,surah:vSurah,track:vTrack,din:vDin,douas:vDouas,had:vHad}[V.t])();if(toGrid)$('#pills').scrollIntoView()}
   catch(e){app.innerHTML='<div class="err">Impossible de charger les données depuis api.alquran.cloud. Vérifie ta connexion internet.<br><br><button data-act="retry">Réessayer</button></div>'}}
@@ -290,18 +322,41 @@ function hero(){const a=resume(),learn=a&&a.type==='apprentissage',nb=SL.filter(
 
 /* Dîn et Douas */
 const PR=['Fajr','Dhuhr','Asr','Maghrib','Isha'],TAS=[['Subhan Allah',33],['Al-hamdu lillah',33],['Allahu akbar',34]];
-function vDin(){if(S.tasbih.d!==today())S.tasbih={d:today(),n:TAS.map(t=>t[1])};const p=S.pr[today()]||[];
-  app.innerHTML=`<div class="cols">${TAS.map(([l],i)=>`<div class="hero"><p>${l}</p><button class="tas" data-tas="${i}" aria-label="Décompter ${l}">${S.tasbih.n[i]||'✓'}</button><button data-tasr="${i}" aria-label="Réinitialiser ${l}">↺</button></div>`).join('')}</div>
-  <div class="hero"><h2>Prières du jour</h2><div class="pray">${PR.map((l,i)=>`<div><button data-pr="${i}" aria-label="${l}" aria-pressed="${!!p[i]}">${p[i]?'✓':''}</button><br>${l}</div>`).join('')}</div></div>
-  <div class="hero"><h2>Suivi des règles</h2><label class="chk"><input type="checkbox" id="regles" ${S.regles?'checked':''}> Période en cours</label>${S.regles?'<p role="status" style="margin-top:10px;color:var(--ink)"><b>Vous êtes impur et écarté de certaines obligations</b></p>':''}</div>`;
-  $('#regles').onchange=e=>{S.regles=e.target.checked;save();vDin()}}
+const G='#3F8F5C',RG='#CF5A60',BL='#3D73D9';
+const CAL=[['Écoute',[[G,'Coran'],[RG,'Musique'],[BL,'Les deux']]],['Livre',[[G,'Lu'],[RG,'Non lu'],[BL,'Appris']]],['Dhikr',[[G,'Fait'],[RG,'Non fait'],[BL,'Matin et soir']]]];
+let SEL=null,MO=0;
+const isR=d=>S.rx[d]??S.per.some(p=>d>=p.a&&d<=(p.b||today()));
+function setR(d,on){if(d!==today()){S.rx[d]=on;return}
+  delete S.rx[d];if(on)S.per.push({a:d,b:null});else{S.per.forEach(p=>{if(!p.b||p.b>=d)p.b=yest()});S.per=S.per.filter(p=>p.b===null||p.b>=p.a)}}
+const sheet=document.body.appendChild(Object.assign(document.createElement('dialog'),{id:'sheet'}));
+sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()};
+function vDin(){if(S.tasbih.d!==today())S.tasbih={d:today(),n:TAS.map(t=>t[1])};
+  if(S.regles){S.regles=false;setR(today(),true);save()}
+  const t=today(),now=new Date(t+'T12:00'),m=new Date(now.getFullYear(),now.getMonth()+MO,1,12),y=m.getFullYear(),mo=m.getMonth(),off=m.getDay(),len=new Date(y,mo+1,0).getDate();
+  let g=['D','L','M','M','J','V','S'].map(j=>`<small>${j}</small>`).join('')+'<span></span>'.repeat(off);
+  for(let n=1;n<=len;n++){const d=day(new Date(y,mo,n,12)),c=S.cal[d]||[];
+    g+=`<button class="${isR(d)?'r':''}" data-cal="${d}" ${d>t?'disabled':''} ${d===t?'aria-current="date"':''} aria-label="${fd(d)}"><b>${n}</b>${CAL.map(([,o],i)=>`<i style="background:${c[i]!=null?o[c[i]][0]:'transparent'}"></i>`).join('')}</button>`}
+  app.innerHTML=`<div class="zen"><div class="calh"><button data-mo="-1" aria-label="Mois précédent">‹</button><h2>${m.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h2><button data-mo="1" aria-label="Mois suivant" ${MO<0?'':'disabled'}>›</button></div><div class="cal">${g}</div><p class="key">De haut en bas : écoute · livre · dhikr</p></div>
+  <div class="zen mini">${TAS.map(([l],i)=>`<div><button data-tas="${i}" aria-label="Décompter ${l}">${S.tasbih.n[i]||'✓'}</button>${l}<br><button data-tasr="${i}" aria-label="Réinitialiser ${l}">↺</button></div>`).join('')}</div>`;
+  if(sheet.open)fill()}
+function fill(){const c=S.cal[SEL]||[],p=S.pr[SEL]||[],r=isR(SEL);
+  sheet.innerHTML=`<div class="calh"><h2>${SEL===today()?'Aujourd’hui':fd(SEL)}</h2><button data-close aria-label="Fermer">✕</button></div>
+  ${CAL.map(([l,o],i)=>`<div class="row"><b>${l}</b>${o.map(([col,txt],j)=>`<button style="--c:${col}" data-v="${i},${j}" aria-pressed="${c[i]===j}">${txt}</button>`).join('')}</div>`).join('')}
+  ${r?'<p role="status"><b>Vous êtes impur et écarté de certaines obligations</b></p>':`<div class="pray">${PR.map((l,i)=>`<div><button data-pr="${i}" aria-label="${l}" aria-pressed="${!!p[i]}">${p[i]?'✓':''}</button><br>${l}</div>`).join('')}</div>`}
+  <label class="chk"><input type="checkbox" id="regles" ${r?'checked':''}> Règles</label>`;
+  $('#regles').onchange=e=>{setR(SEL,e.target.checked);save();vDin()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cal],[data-mo],[data-v],[data-close]');if(!b)return;const d=b.dataset;
+  if(d.close!==undefined)return sheet.close();
+  if(d.cal){SEL=d.cal;fill();return sheet.showModal()}
+  if(d.mo)MO=Math.min(0,MO+ +d.mo);else{const[i,j]=d.v.split(',').map(Number),c=S.cal[SEL]||[null,null,null];c[i]=c[i]===j?null:j;S.cal[SEL]=c;save()}
+  vDin()});
 let DL=null;
 function vDouas(){app.innerHTML=`<div class="hero"><textarea id="dtxt" aria-label="Ta doua" placeholder="Écris ta doua…"></textarea><button class="pill on" data-dadd>Écrire une doua</button></div>${[[false,'Invocations en cours','✉️'],[true,'Invocations exaucées','💌']].map(([ok,l,i])=>{const L=S.douas.filter(d=>d.ok===ok);
   return`<div class="hero"><h2>${i} ${l} (${L.length})</h2><button data-dl="${ok}">${DL===ok?'− Masquer':'+ Voir en liste'}</button>${DL===ok?L.map(d=>`<div class="dua"><p>${esc(d.t)}</p><button data-dt="${d.id}">${ok?'Remettre en cours':'Exaucée ✓'}</button><button data-dx="${d.id}" aria-label="Supprimer">✕</button></div>`).join('')||'<p>Aucune pour l’instant.</p>':''}</div>`}).join('')}`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tas],[data-tasr],[data-pr],[data-dadd],[data-dl],[data-dt],[data-dx]');if(!b)return;const d=b.dataset;
   if(d.tas!==undefined){if(S.tasbih.n[d.tas]>0)S.tasbih.n[d.tas]--;save();return vDin()}
   if(d.tasr!==undefined){S.tasbih.n[d.tasr]=TAS[d.tasr][1];save();return vDin()}
-  if(d.pr!==undefined){const p=S.pr[today()]||[false,false,false,false,false];p[d.pr]=!p[d.pr];S.pr[today()]=p;save();return vDin()}
+  if(d.pr!==undefined){const p=S.pr[SEL]||[false,false,false,false,false];p[d.pr]=!p[d.pr];S.pr[SEL]=p;save();return vDin()}
   if(d.dadd!==undefined){const t=$('#dtxt').value.trim();if(!t)return toast('Écris ta doua d’abord');S.douas.unshift({id:Date.now(),t,d:today(),ok:false});DL=false}
   else if(d.dl!==undefined){const ok=d.dl==='true';DL=DL===ok?null:ok;const keep=$('#dtxt').value;vDouas();$('#dtxt').value=keep;return}
   else if(d.dt){const x=S.douas.find(x=>x.id===+d.dt);x.ok=!x.ok}
@@ -376,7 +431,44 @@ $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     if(!confirm('Remplacer ta progression actuelle par celle de ce fichier ?'))return;
     S=Object.assign(structuredClone(DEF),d);save();toast('Sauvegarde importée');render()}catch(x){toast('Fichier invalide')}};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
-speechSynthesis.getVoices();theme();render();
+/* Synchro Supabase (clé publique : l’accès est limité par la sécurité par ligne) */
+const SB='https://bzpngoqbdvmidvknsdfn.supabase.co',SK='sb_publishable_HR_l9lRNToChXo83AN6HLQ_kvpWPEUl';
+let Y=null,YT=null,busy=false,again=false,clash=null;try{Y=JSON.parse(localStorage.getItem('coran_sync'))}catch(e){}
+const keep=()=>{try{Y?localStorage.setItem('coran_sync',JSON.stringify(Y)):localStorage.removeItem('coran_sync')}catch(e){}};
+function say(m){$('#smsg').textContent=m}
+function syncUI(){$('#sout').hidden=!!Y;$('#soff').hidden=!Y;$('#sconf').hidden=!clash}
+async function api(path,opt={},token){const r=await fetch(SB+path,{...opt,headers:{apikey:SK,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...opt.headers}});
+  const j=await r.json().catch(()=>null);if(!r.ok){const e=new Error(j&&(j.msg||j.message||j.error_description)||'Erreur '+r.status);e.status=r.status;e.code=j&&j.code;throw e}return j}
+function session(j){Y={...(Y&&Y.uid===j.user.id?Y:{seen:null,dirty:false}),uid:j.user.id,email:j.user.email,at:j.access_token,rt:j.refresh_token,exp:Date.now()+j.expires_in*1000};keep()}
+async function token(){if(Date.now()>Y.exp-60000){try{session(await api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:Y.rt})}))}
+    catch(e){if(e.status===400||e.status===401){Y=null;keep();syncUI()}throw e}}return Y.at}
+const filled=()=>['learned','cal','ear','read','last','pr'].some(k=>Object.keys(S[k]||{}).length)||S.douas.length||S.favS.length;
+function adopt(row){try{localStorage.setItem('coran_avant_sync',JSON.stringify(S))}catch(e){}
+  S=Object.assign(structuredClone(DEF),row.data);localSave();Y.seen=row.updated_at;Y.dirty=false;keep();render()}
+async function push(t){Y.dirty=false;const body=JSON.stringify({user_id:Y.uid,data:S,updated_at:new Date().toISOString()});
+  try{const r=await api('/rest/v1/sauvegardes?on_conflict=user_id',{method:'POST',body,headers:{Prefer:'resolution=merge-duplicates,return=representation'}},t);Y.seen=r[0].updated_at;keep()}
+  catch(e){Y.dirty=true;keep();throw e}}
+async function sync(){if(!Y||clash)return;if(busy){again=true;return}busy=true;
+  try{const t=await token(),row=(await api('/rest/v1/sauvegardes?select=data,updated_at',{},t))[0];
+    if(row&&row.updated_at!==Y.seen){
+      if(Y.dirty||(!Y.seen&&filled())){clash=row;syncUI();say('Les deux versions diffèrent : choisis laquelle garder.');toast('Synchro : ouvre ☰ pour choisir');return}
+      if(D||P.el){return}adopt(row)}
+    else if(!row||Y.dirty)await push(t);
+    say('Connecté : '+Y.email+' · synchronisé')}
+  catch(e){say(e.code==='PGRST205'||e.code==='42P01'?'La table manque : lance le SQL dans Supabase.':'Synchro en attente : '+e.message)}
+  finally{busy=false;if(again){again=false;sync()}}}
+const localSave=save;
+save=function(){localSave();if(Y){Y.dirty=true;keep();clearTimeout(YT);YT=setTimeout(sync,2000)}};
+async function login(create){const email=$('#mail').value.trim(),password=$('#pwd').value;if(!email||password.length<8)return say('E-mail et mot de passe (8 caractères minimum).');say('Connexion…');
+  try{const j=await api(create?'/auth/v1/signup':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+    if(!j.access_token)return say('Confirme ton e-mail (lien reçu), puis touche « Se connecter ».');
+    session(j);$('#pwd').value='';syncUI();sync()}catch(e){say(e.message)}}
+$('#sin').onclick=()=>login(false);$('#sup').onclick=()=>login(true);
+$('#soff').onclick=()=>{Y=null;clash=null;keep();syncUI();say('Déconnecté. Tes données restent sur cet appareil.')};
+$('#kr').onclick=()=>{const r=clash;clash=null;syncUI();adopt(r);say('Version en ligne chargée.')};
+$('#kl').onclick=()=>{Y.seen=clash.updated_at;Y.dirty=true;clash=null;keep();syncUI();sync()};
+document.addEventListener('visibilitychange',()=>sync());window.addEventListener('online',()=>sync());
+speechSynthesis.getVoices();theme();render();syncUI();sync();
 </script>
 </body>
 </html>
